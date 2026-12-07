@@ -41,7 +41,7 @@ A modern, responsive e-commerce web app built with **React 19 + TypeScript**. Vi
 
 ### Option A — Node.js (recommended)
 
-Requirements: **Node.js 20.19+ or 22.12+** (an [`.nvmrc`](.nvmrc) is included) and npm 10+. Git is optional.
+Requirements: **Node.js 22.22 or newer** (Node 24 LTS recommended; an [`.nvmrc`](.nvmrc) is included) and npm 10+. Git is optional.
 
 ```bash
 git clone https://github.com/Alden-Gerald/cartly-ecommerce-react.git
@@ -93,7 +93,7 @@ Copy [`.env.example`](.env.example) to `.env.local` to override settings:
 ## Runs everywhere, scales cleanly
 
 - **Cross-platform by default** — the lockfile includes the native build binaries for Windows, macOS and Linux; `.gitattributes` keeps line endings consistent; scripts use no shell-specific syntax.
-- **Verified on every push** — [GitHub Actions](.github/workflows/ci.yml) installs, lints and builds on Ubuntu, Windows and macOS with Node 20, 22 and 24, and builds and smoke-tests the Docker image.
+- **Verified on every push** — [GitHub Actions](.github/workflows/ci.yml) installs, lints and builds on Ubuntu, Windows and macOS with Node 22.22 (the minimum) and Node 24, and builds and smoke-tests the Docker image.
 - **Version guardrails** — `engines` in `package.json` plus `engine-strict` in `.npmrc` stop installs on unsupported Node versions with a clear message.
 - **Structured to grow** — API calls live in `src/api`, server state in TanStack Query hooks, client state in small Zustand stores, and UI in reusable components. A real backend can replace DummyJSON by changing `VITE_API_URL` and the functions in `src/api` without touching pages.
 - **Fast to load** — each page is code-split, vendor libraries are split into cached chunks, and product data is cached in memory between pages.

@@ -3,7 +3,7 @@
 #   docker run --rm -p 8080:80 cartly        -> http://localhost:8080
 
 # ---- build stage ----
-FROM node:22-alpine AS build
+FROM node:24-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
 RUN npm ci --no-audit --no-fund
