@@ -1,4 +1,5 @@
-export const API_URL = 'https://dummyjson.com'
+/** Configurable per environment through VITE_API_URL (see .env.example). */
+export const API_URL = (import.meta.env.VITE_API_URL || 'https://dummyjson.com').replace(/\/+$/, '')
 
 export class ApiError extends Error {
   readonly status: number

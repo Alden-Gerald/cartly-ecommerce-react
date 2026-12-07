@@ -1,8 +1,10 @@
 # Cartly — React E-commerce Storefront
 
+[![CI](https://github.com/Alden-Gerald/cartly-ecommerce-react/actions/workflows/ci.yml/badge.svg)](https://github.com/Alden-Gerald/cartly-ecommerce-react/actions/workflows/ci.yml)
+
 A modern, responsive e-commerce web app built with **React 19 + TypeScript**. Visitors land straight on the store and can browse 190+ real products from the [DummyJSON](https://dummyjson.com/docs/products) API, search and filter the catalog, and fill a cart and wishlist without an account. Signing in (or creating a profile) is only required at checkout, where the app also makes sure a shipping address is saved. Orders are simulated and show up in the user's order history.
 
-> **Portfolio project.** Authentication, checkout and payments are simulated on the frontend. No real orders or payments are made.
+> **Portfolio project — run it locally to try it.** There is no hosted demo; see [Run it locally](#run-it-locally) (Windows, macOS or Linux, about two minutes). Authentication, checkout and payments are simulated on the frontend. No real orders or payments are made.
 
 ## Features
 
@@ -32,24 +34,70 @@ A modern, responsive e-commerce web app built with **React 19 + TypeScript**. Vi
 | Notifications | Sonner |
 | Data | DummyJSON REST API |
 
-## Getting started
+## Run it locally
 
-Requires Node.js 20+.
+> [!IMPORTANT]
+> **Cartly is meant to be tried by running it on your own computer.** There is no hosted demo: clone the repository and start it with one of the options below. It works the same on **Windows, macOS and Linux** (x64 and ARM). The only thing it needs from the internet is the public DummyJSON API for product data.
 
-```bash
-npm install
-npm run dev      # http://localhost:5173
-```
+### Option A — Node.js (recommended)
 
-Other scripts:
+Requirements: **Node.js 20.19+ or 22.12+** (an [`.nvmrc`](.nvmrc) is included) and npm 10+. Git is optional.
 
 ```bash
-npm run build    # type-check and production build to dist/
-npm run preview  # serve the production build
-npm run lint     # oxlint
+git clone https://github.com/Alden-Gerald/cartly-ecommerce-react.git
+cd cartly-ecommerce-react
+npm ci
+npm run dev
 ```
 
-**Demo account:** click **“Use demo account”** on the sign-in page (DummyJSON user `emilys`), or create your own profile.
+Open **http://localhost:5173**. The same commands work in PowerShell, Command Prompt, Terminal and any Linux shell.
+
+- Using nvm / fnm / Volta? Run `nvm use` (or `fnm use`) first to switch to the pinned version.
+- To open it from your phone on the same Wi-Fi: `npm run dev -- --host`, then visit the "Network" address it prints.
+- Port 5173 taken? `npm run dev -- --port 3000`.
+
+### Option B — Docker (no Node.js needed)
+
+```bash
+docker build -t cartly .
+docker run --rm -p 8080:80 cartly
+```
+
+Open **http://localhost:8080**. The image builds the app and serves it with nginx, including deep links such as `/products/1`.
+
+### Scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Start the dev server with hot reload |
+| `npm run build` | Type-check and build the production bundle into `dist/` |
+| `npm run preview` | Serve the production build locally (http://localhost:4173) |
+| `npm run lint` | Lint with oxlint |
+| `npm run check` | Lint and build: the same checks CI runs |
+
+### Try it out
+
+1. The store opens on the home page — browse, search and add to cart without an account.
+2. Click **Checkout**: you're asked to sign in. Use **“Use demo account”** or create a profile.
+3. Add a shipping address when prompted (any Indonesian-format test address), then place the order.
+4. See the order and manage addresses under **Profile**.
+
+### Configuration
+
+Copy [`.env.example`](.env.example) to `.env.local` to override settings:
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `VITE_API_URL` | `https://dummyjson.com` | Base URL of the DummyJSON-compatible product/auth API |
+
+## Runs everywhere, scales cleanly
+
+- **Cross-platform by default** — the lockfile includes the native build binaries for Windows, macOS and Linux; `.gitattributes` keeps line endings consistent; scripts use no shell-specific syntax.
+- **Verified on every push** — [GitHub Actions](.github/workflows/ci.yml) installs, lints and builds on Ubuntu, Windows and macOS with Node 20, 22 and 24, and builds and smoke-tests the Docker image.
+- **Version guardrails** — `engines` in `package.json` plus `engine-strict` in `.npmrc` stop installs on unsupported Node versions with a clear message.
+- **Structured to grow** — API calls live in `src/api`, server state in TanStack Query hooks, client state in small Zustand stores, and UI in reusable components. A real backend can replace DummyJSON by changing `VITE_API_URL` and the functions in `src/api` without touching pages.
+- **Fast to load** — each page is code-split, vendor libraries are split into cached chunks, and product data is cached in memory between pages.
+- **Static output** — `npm run build` produces plain files that any static host or CDN can serve.
 
 ## Project structure
 
@@ -64,9 +112,9 @@ src/
   lib/          formatting and helpers
 ```
 
-## Deployment
+## Deployment (optional)
 
-The app is a static SPA. `vercel.json` (Vercel) and `public/_redirects` (Netlify) rewrite all routes to `index.html` so deep links work.
+The app is a static SPA. `vercel.json` (Vercel), `public/_redirects` (Netlify) and `docker/nginx.conf` (Docker) send all routes to `index.html` so deep links work.
 
 ## Notes
 
