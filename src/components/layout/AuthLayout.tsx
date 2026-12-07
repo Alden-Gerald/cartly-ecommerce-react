@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 import { BadgePercent, ShieldCheck, Truck } from 'lucide-react'
+import { formatCurrency } from '@/lib/format'
+import { SHIPPING_FREE_THRESHOLD } from '@/lib/utils'
 import { Logo } from './Logo'
 
 export function AuthLayout({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
@@ -14,7 +16,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
           </p>
           <ul className="mt-10 space-y-4 text-sm">
             <li className="flex items-center gap-3">
-              <Truck className="size-5" /> Free shipping on orders over $50
+              <Truck className="size-5" /> Free shipping on orders over {formatCurrency(SHIPPING_FREE_THRESHOLD)}
             </li>
             <li className="flex items-center gap-3">
               <BadgePercent className="size-5" /> Daily deals up to 20% off

@@ -1,15 +1,16 @@
-import { ArrowRight, Heart, ShoppingCart, Trash2 } from 'lucide-react'
+import { ArrowRight, Heart, Lock, ShoppingCart, Trash2 } from 'lucide-react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { CartSummary } from '@/components/cart/CartSummary'
 import { buttonClass } from '@/components/ui/buttonClass'
 import { EmptyState, QuantityStepper } from '@/components/ui/misc'
-import { useCart, useWishlist } from '@/hooks/useShop'
+import { useCart, useIsSignedIn, useWishlist } from '@/hooks/useShop'
 import { discountedPrice, formatCurrency, pluralize, titleCase } from '@/lib/format'
 
 export default function Cart() {
   const cart = useCart()
   const wishlist = useWishlist()
+  const signedIn = useIsSignedIn()
 
   if (cart.items.length === 0) {
     return (
@@ -90,8 +91,15 @@ export default function Cart() {
 
         <div className="lg:sticky lg:top-24">
           <CartSummary totals={cart}>
+            {!signedIn && (
+              <p className="mb-3 flex gap-2 rounded-xl bg-brand-50 px-3 py-2.5 text-xs text-brand-700 dark:bg-brand-500/15 dark:text-brand-100">
+                <Lock className="mt-0.5 size-3.5 shrink-0" />
+                You'll be asked to sign in or create a profile at checkout. Your cart will be kept.
+              </p>
+            )}
+            {/* Signed-out visitors are sent to /login by the protected checkout route and come back here after. */}
             <Link to="/checkout" className={buttonClass('primary', 'lg', 'w-full')}>
-              Proceed to checkout <ArrowRight className="size-4" />
+              Checkout <ArrowRight className="size-4" />
             </Link>
             <Link to="/products" className="mt-3 block text-center text-sm font-medium text-brand-600 hover:underline">
               Continue shopping

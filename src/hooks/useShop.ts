@@ -3,14 +3,25 @@ import { useAuthStore } from '@/store/authStore'
 import { useShopStore } from '@/store/shopStore'
 import { discountedPrice } from '@/lib/format'
 import { shippingCostFor } from '@/lib/utils'
-import type { CartItem, CartProduct, Order } from '@/types/cart'
+import type { Address, CartItem, CartProduct, Order } from '@/types/cart'
+import type { User } from '@/types/user'
 
 const EMPTY_CART: CartItem[] = []
 const EMPTY_WISHLIST: CartProduct[] = []
 const EMPTY_ORDERS: Order[] = []
+const EMPTY_ADDRESSES: Address[] = []
 
-/** Storage key for the signed-in user's data. */
-export const useUserKey = () => useAuthStore((s) => (s.user ? `${s.user.source}:${s.user.username}` : 'guest'))
+/** Storage key for a user's cart, wishlist, addresses and orders. Signed-out visitors share one key. */
+export const userKeyOf = (user: Pick<User, 'source' | 'username'> | null) =>
+  user ? `${user.source}:${user.username}` : GUEST_KEY
+
+export const GUEST_KEY = 'guest'
+
+export const useUserKey = () => useAuthStore((s) => userKeyOf(s.user))
+export const useIsSignedIn = () => useAuthStore((s) => s.user !== null)
+
+/** After a visitor signs in or creates a profile, keep what they put in their cart and wishlist. */
+export const mergeGuestDataInto = (user: User) => useShopStore.getState().mergeInto(GUEST_KEY, userKeyOf(user))
 
 export function useCart() {
   const key = useUserKey()
@@ -55,4 +66,21 @@ export function useOrders() {
   const key = useUserKey()
   const orders = useShopStore((s) => s.orders[key] ?? EMPTY_ORDERS)
   return { orders, place: (order: Order) => useShopStore.getState().placeOrder(key, order) }
+}
+
+export function useAddresses() {
+  const key = useUserKey()
+  const addresses = useShopStore((s) => s.addresses[key] ?? EMPTY_ADDRESSES)
+  const primaryId = useShopStore((s) => s.primaryAddress[key])
+  const store = useShopStore.getState()
+  // Main address first, the rest in the order they were added.
+  const sorted = [...addresses].sort((a, b) => Number(b.id === primaryId) - Number(a.id === primaryId))
+  return {
+    addresses: sorted,
+    primaryId,
+    primary: addresses.find((a) => a.id === primaryId) ?? addresses[0],
+    save: (address: Omit<Address, 'id'> & { id?: string }, makePrimary?: boolean) => store.saveAddress(key, address, makePrimary),
+    remove: (id: string) => store.removeAddress(key, id),
+    setPrimary: (id: string) => store.setPrimaryAddress(key, id),
+  }
 }

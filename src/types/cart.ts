@@ -12,13 +12,22 @@ export interface CartItem {
   quantity: number
 }
 
+/** Address as copied onto an order. */
 export interface ShippingAddress {
-  fullName: string
+  /** e.g. "Home", "Office". */
+  label: string
+  recipient: string
   phone: string
-  address: string
+  street: string
   city: string
+  province: string
   postalCode: string
-  country: string
+  note?: string
+}
+
+/** Address saved in the user's address book. */
+export interface Address extends ShippingAddress {
+  id: string
 }
 
 export type PaymentMethod = 'cod' | 'bank-transfer'

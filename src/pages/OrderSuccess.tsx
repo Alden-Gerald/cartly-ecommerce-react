@@ -2,7 +2,7 @@ import { CheckCircle2 } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { buttonClass } from '@/components/ui/buttonClass'
 import { useOrders } from '@/hooks/useShop'
-import { formatCurrency } from '@/lib/format'
+import { formatAddressLine, formatCurrency } from '@/lib/format'
 import NotFound from './NotFound'
 
 export default function OrderSuccess() {
@@ -32,7 +32,8 @@ export default function OrderSuccess() {
         <div className="col-span-2">
           <dt className="text-slate-500">Ship to</dt>
           <dd className="font-semibold">
-            {order.shipping.fullName}, {order.shipping.address}, {order.shipping.city} {order.shipping.postalCode}, {order.shipping.country}
+            {order.shipping.recipient} ({order.shipping.phone})
+            <span className="block font-normal text-slate-600 dark:text-slate-400">{formatAddressLine(order.shipping)}</span>
           </dd>
         </div>
         <div className="col-span-2">

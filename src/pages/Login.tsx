@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Sparkles } from 'lucide-react'
+import { Sparkles, UserRound } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { toast } from 'sonner'
@@ -8,8 +8,11 @@ import { z } from 'zod'
 import { DEMO_CREDENTIALS } from '@/api/auth'
 import { AuthLayout } from '@/components/layout/AuthLayout'
 import { Button } from '@/components/ui/Button'
+import { buttonClass } from '@/components/ui/buttonClass'
 import { Field } from '@/components/ui/Field'
+import { mergeGuestDataInto } from '@/hooks/useShop'
 import { useAuthStore } from '@/store/authStore'
+import type { User } from '@/types/user'
 
 const schema = z.object({
   username: z.string().trim().min(1, 'Enter your username or email'),
@@ -22,6 +25,7 @@ export default function Login() {
   const navigate = useNavigate()
   const location = useLocation()
   const from = (location.state as { from?: string } | null)?.from ?? '/'
+  const fromCheckout = from.startsWith('/checkout')
   const [demoLoading, setDemoLoading] = useState(false)
 
   const {
@@ -31,15 +35,16 @@ export default function Login() {
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({ resolver: zodResolver(schema) })
 
-  const finish = (name: string) => {
-    toast.success(`Welcome back, ${name}!`)
+  const finish = (user: User) => {
+    // Anything added to the cart before signing in moves into the account.
+    mergeGuestDataInto(user)
+    toast.success(`Welcome back, ${user.firstName}!`)
     navigate(from, { replace: true })
   }
 
   const onSubmit = async (values: FormValues) => {
     try {
-      const user = await login(values.username, values.password)
-      finish(user.firstName)
+      finish(await login(values.username, values.password))
     } catch (e) {
       setError('root', { message: (e as Error).message })
     }
@@ -48,8 +53,7 @@ export default function Login() {
   const signInDemo = async () => {
     setDemoLoading(true)
     try {
-      const user = await login(DEMO_CREDENTIALS.username, DEMO_CREDENTIALS.password)
-      finish(user.firstName)
+      finish(await login(DEMO_CREDENTIALS.username, DEMO_CREDENTIALS.password))
     } catch {
       setError('root', { message: 'Demo login failed. Check your internet connection and try again.' })
     } finally {
@@ -58,7 +62,14 @@ export default function Login() {
   }
 
   return (
-    <AuthLayout title="Sign in to Cartly" subtitle="Welcome back! Sign in to continue shopping.">
+    <AuthLayout
+      title="Sign in to Cartly"
+      subtitle={
+        fromCheckout
+          ? 'Sign in or create a profile to continue to checkout. Your cart will be kept.'
+          : 'Welcome back! Sign in to continue shopping.'
+      }
+    >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         {errors.root && (
           <div role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
@@ -82,6 +93,13 @@ export default function Login() {
       <p className="mt-2 text-center text-xs text-slate-500">
         Signs in as <code className="font-mono">{DEMO_CREDENTIALS.username}</code> from the DummyJSON test API.
       </p>
+
+      <Link to={fromCheckout ? '/cart' : '/'} className={buttonClass('ghost', 'lg', 'mt-4 w-full')}>
+        <UserRound className="size-4" /> {fromCheckout ? 'Back to cart' : 'Continue as guest'}
+      </Link>
+      {!fromCheckout && (
+        <p className="mt-1 text-center text-xs text-slate-500">Browse and fill your cart. You only need to sign in to check out.</p>
+      )}
 
       <p className="mt-8 text-center text-sm text-slate-600 dark:text-slate-400">
         New to Cartly?{' '}

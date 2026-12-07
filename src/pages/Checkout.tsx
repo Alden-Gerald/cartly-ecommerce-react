@@ -1,28 +1,16 @@
 import { useState } from 'react'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { Banknote, Info, Landmark } from 'lucide-react'
-import { useForm, useWatch } from 'react-hook-form'
+import { Banknote, Info, Landmark, MapPinPlus, Plus } from 'lucide-react'
 import { Navigate } from 'react-router'
-import { z } from 'zod'
+import { toast } from 'sonner'
+import { AddressCard } from '@/components/address/AddressCard'
+import { AddressForm } from '@/components/address/AddressForm'
 import { CartSummary } from '@/components/cart/CartSummary'
 import { Button } from '@/components/ui/Button'
-import { Field } from '@/components/ui/Field'
-import { useCart, useOrders } from '@/hooks/useShop'
+import { useAddresses, useCart, useOrders } from '@/hooks/useShop'
 import { discountedPrice, formatCurrency } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
-import type { Order, PaymentMethod } from '@/types/cart'
-
-const schema = z.object({
-  fullName: z.string().trim().min(3, 'Enter the recipient name'),
-  phone: z.string().trim().regex(/^\+?[0-9\s-]{8,16}$/, 'Enter a valid phone number'),
-  address: z.string().trim().min(8, 'Enter the full street address'),
-  city: z.string().trim().min(2, 'Enter a city'),
-  postalCode: z.string().trim().regex(/^[A-Za-z0-9\s-]{3,10}$/, 'Enter a valid postal code'),
-  country: z.string().trim().min(2, 'Enter a country'),
-  paymentMethod: z.enum(['cod', 'bank-transfer']),
-})
-type FormValues = z.infer<typeof schema>
+import type { Address, Order, PaymentMethod } from '@/types/cart'
 
 const PAYMENT_OPTIONS: { value: PaymentMethod; label: string; description: string; icon: typeof Banknote }[] = [
   { value: 'cod', label: 'Cash on delivery', description: 'Pay when your order arrives.', icon: Banknote },
@@ -31,43 +19,119 @@ const PAYMENT_OPTIONS: { value: PaymentMethod; label: string; description: strin
 
 const newOrderId = () => `CRT-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`
 
+const sectionClass = 'rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900'
+
+type AddressMode = 'view' | 'choose' | 'add'
+
+function AddressSection({ selected, onSelect }: { selected?: Address; onSelect: (id: string) => void }) {
+  const book = useAddresses()
+  const user = useAuthStore((s) => s.user)!
+  const [mode, setMode] = useState<AddressMode>('view')
+
+  const saveNew = (values: Omit<Address, 'id'>, makePrimary: boolean) => {
+    const saved = book.save(values, makePrimary)
+    onSelect(saved.id)
+    setMode('view')
+    toast.success('Address saved')
+  }
+
+  // No saved address yet: the user has to add one before they can order.
+  if (book.addresses.length === 0) {
+    return (
+      <section className={sectionClass} aria-labelledby="address-heading">
+        <h2 id="address-heading" className="text-lg font-bold">Shipping address</h2>
+        <div role="status" className="mt-4 mb-6 flex gap-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
+          <MapPinPlus className="mt-0.5 size-4 shrink-0" />
+          You don't have a saved address yet. Add one to continue — it will be saved to your profile for next time.
+        </div>
+        <AddressForm
+          hidePrimaryToggle
+          initial={{ recipient: `${user.firstName} ${user.lastName}`.trim(), phone: user.phone }}
+          submitLabel="Save and use this address"
+          onSubmit={(values) => saveNew(values, true)}
+        />
+      </section>
+    )
+  }
+
+  return (
+    <section className={sectionClass} aria-labelledby="address-heading">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h2 id="address-heading" className="text-lg font-bold">Shipping address</h2>
+        {mode === 'view' && (
+          <Button variant="outline" size="sm" onClick={() => setMode('choose')}>
+            Change
+          </Button>
+        )}
+      </div>
+
+      {mode === 'view' && selected && <AddressCard address={selected} primary={selected.id === book.primaryId} selected />}
+
+      {mode === 'choose' && (
+        <div className="space-y-3">
+          <ul className="space-y-3" aria-label="Saved addresses">
+            {book.addresses.map((a) => (
+              <li key={a.id}>
+                <button
+                  type="button"
+                  className="w-full text-left"
+                  aria-pressed={a.id === selected?.id}
+                  onClick={() => {
+                    onSelect(a.id)
+                    setMode('view')
+                  }}
+                >
+                  <AddressCard address={a} primary={a.id === book.primaryId} selected={a.id === selected?.id} className="hover:border-brand-500" />
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={() => setMode('add')}>
+              <Plus className="size-4" /> Add new address
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setMode('view')}>
+              Cancel
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {mode === 'add' && <AddressForm onSubmit={saveNew} onCancel={() => setMode('choose')} />}
+    </section>
+  )
+}
+
 export default function Checkout() {
   const user = useAuthStore((s) => s.user)!
   const cart = useCart()
+  const book = useAddresses()
   const { place } = useOrders()
-
-  const {
-    register,
-    handleSubmit,
-    control,
-    formState: { errors, isSubmitting },
-  } = useForm<FormValues>({
-    resolver: zodResolver(schema),
-    defaultValues: {
-      fullName: `${user.firstName} ${user.lastName}`,
-      phone: user.phone ?? '',
-      country: 'United States',
-      paymentMethod: 'cod',
-    },
-  })
-  const payment = useWatch({ control, name: 'paymentMethod' })
+  const [selectedId, setSelectedId] = useState<string>()
+  const [payment, setPayment] = useState<PaymentMethod>('cod')
+  const [placing, setPlacing] = useState(false)
   // Set once the order is placed: the success page loads lazily, so this page can
   // still render for a moment with an empty cart and must not redirect to /cart.
   const [placedOrderId, setPlacedOrderId] = useState<string | null>(null)
 
+  const selected = book.addresses.find((a) => a.id === selectedId) ?? book.primary
+
   if (placedOrderId) return <Navigate to={`/order-success/${placedOrderId}`} replace />
   if (cart.items.length === 0) return <Navigate to="/cart" replace />
 
-  const onSubmit = async ({ paymentMethod, ...shipping }: FormValues) => {
+  const placeOrder = async () => {
+    if (!selected) return
+    setPlacing(true)
     // Simulate a network round trip to an order API.
     await new Promise((r) => setTimeout(r, 900))
+    const { id: _id, ...shipping } = selected
     const order: Order = {
       id: newOrderId(),
       userId: user.id,
       createdAt: new Date().toISOString(),
       items: cart.items,
       shipping,
-      paymentMethod,
+      paymentMethod: payment,
       subtotal: cart.subtotal,
       discount: cart.discount,
       shippingCost: cart.shippingCost,
@@ -85,23 +149,15 @@ export default function Checkout() {
         This is a demo store. No payment is taken and nothing will be shipped.
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid items-start gap-8 lg:grid-cols-[1fr_380px]">
+      <div className="grid items-start gap-8 lg:grid-cols-[1fr_380px]">
         <div className="space-y-8">
-          <section className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
-            <h2 className="mb-5 text-lg font-bold">Shipping address</h2>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Full name" autoComplete="name" {...register('fullName')} error={errors.fullName?.message} />
-              <Field label="Phone" type="tel" autoComplete="tel" {...register('phone')} error={errors.phone?.message} />
-              <Field className="sm:col-span-2" label="Street address" autoComplete="street-address" {...register('address')} error={errors.address?.message} />
-              <Field label="City" autoComplete="address-level2" {...register('city')} error={errors.city?.message} />
-              <Field label="Postal code" autoComplete="postal-code" {...register('postalCode')} error={errors.postalCode?.message} />
-              <Field className="sm:col-span-2" label="Country" autoComplete="country-name" {...register('country')} error={errors.country?.message} />
-            </div>
-          </section>
+          <AddressSection selected={selected} onSelect={setSelectedId} />
 
-          <fieldset className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+          <fieldset className={sectionClass}>
             <legend className="sr-only">Payment method</legend>
-            <h2 className="mb-5 text-lg font-bold" aria-hidden>Payment method</h2>
+            <h2 className="mb-5 text-lg font-bold" aria-hidden>
+              Payment method
+            </h2>
             <div className="grid gap-3 sm:grid-cols-2">
               {PAYMENT_OPTIONS.map(({ value, label, description, icon: Icon }) => (
                 <label
@@ -111,7 +167,14 @@ export default function Checkout() {
                     payment === value ? 'border-brand-600 bg-brand-50/50 dark:bg-brand-500/10' : 'border-slate-200 hover:border-slate-300 dark:border-slate-700',
                   )}
                 >
-                  <input type="radio" value={value} className="sr-only" {...register('paymentMethod')} />
+                  <input
+                    type="radio"
+                    name="payment"
+                    value={value}
+                    checked={payment === value}
+                    onChange={() => setPayment(value)}
+                    className="sr-only"
+                  />
                   <Icon className="size-5 shrink-0 text-brand-600" />
                   <span>
                     <span className="block text-sm font-semibold">{label}</span>
@@ -138,12 +201,13 @@ export default function Checkout() {
                 </li>
               ))}
             </ul>
-            <Button type="submit" size="lg" className="w-full" loading={isSubmitting}>
-              {isSubmitting ? 'Placing order…' : `Place order · ${formatCurrency(cart.total)}`}
+            <Button size="lg" className="w-full" loading={placing} disabled={!selected} onClick={placeOrder}>
+              {placing ? 'Placing order…' : `Place order · ${formatCurrency(cart.total)}`}
             </Button>
+            {!selected && <p className="mt-2 text-center text-xs text-slate-500">Add a shipping address to place your order.</p>}
           </CartSummary>
         </div>
-      </form>
+      </div>
     </div>
   )
 }

@@ -2,15 +2,17 @@ import { useEffect, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { LogOut, Package, Pencil } from 'lucide-react'
 import { useForm } from 'react-hook-form'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { Button } from '@/components/ui/Button'
 import { buttonClass } from '@/components/ui/buttonClass'
 import { Field } from '@/components/ui/Field'
+import { AddressBook } from '@/components/address/AddressBook'
 import { Avatar, Badge } from '@/components/ui/misc'
 import { useCart, useOrders, useWishlist } from '@/hooks/useShop'
 import { formatCurrency, formatDate, pluralize } from '@/lib/format'
+import { useSignOut } from '@/hooks/useSignOut'
 import { useAuthStore } from '@/store/authStore'
 
 const schema = z.object({
@@ -65,17 +67,16 @@ function EditProfileForm({ onDone }: { onDone: () => void }) {
 
 export default function Profile() {
   const user = useAuthStore((s) => s.user)!
-  const logout = useAuthStore((s) => s.logout)
+  const signOut = useSignOut()
   const { orders } = useOrders()
   const cart = useCart()
   const wishlist = useWishlist()
-  const navigate = useNavigate()
   const { hash } = useLocation()
   const [editing, setEditing] = useState(false)
   const fullName = `${user.firstName} ${user.lastName}`
 
   useEffect(() => {
-    if (hash === '#orders') document.getElementById('orders')?.scrollIntoView({ behavior: 'smooth' })
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' })
   }, [hash])
 
   const stats = [
@@ -107,10 +108,7 @@ export default function Profile() {
             <Button
               variant="ghost"
               className="text-rose-600"
-              onClick={() => {
-                logout()
-                navigate('/login')
-              }}
+              onClick={signOut}
             >
               <LogOut className="size-4" /> Sign out
             </Button>
@@ -131,6 +129,8 @@ export default function Profile() {
           </div>
         ))}
       </section>
+
+      <AddressBook />
 
       <section id="orders" className="scroll-mt-24">
         <h2 className="mb-4 text-xl font-bold">Order history</h2>

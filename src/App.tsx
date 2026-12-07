@@ -35,29 +35,31 @@ const router = createBrowserRouter([
     ],
   },
   {
-    element: <ProtectedRoute />,
+    element: <Layout />,
     children: [
       {
-        element: <Layout />,
+        element: (
+          <Suspense fallback={<PageFallback />}>
+            <Outlet />
+          </Suspense>
+        ),
         children: [
+          // Open to everyone: browse, search, cart and wishlist work without an account.
+          { path: '/', element: <Home /> },
+          { path: '/products', element: <Products /> },
+          { path: '/products/:id', element: <ProductDetail /> },
+          { path: '/cart', element: <Cart /> },
+          { path: '/wishlist', element: <Wishlist /> },
+          // Signing in is only required from checkout onwards.
           {
-            element: (
-              <Suspense fallback={<PageFallback />}>
-                <Outlet />
-              </Suspense>
-            ),
+            element: <ProtectedRoute />,
             children: [
-              { path: '/', element: <Home /> },
-              { path: '/products', element: <Products /> },
-              { path: '/products/:id', element: <ProductDetail /> },
-              { path: '/cart', element: <Cart /> },
               { path: '/checkout', element: <Checkout /> },
               { path: '/order-success/:orderId', element: <OrderSuccess /> },
-              { path: '/wishlist', element: <Wishlist /> },
               { path: '/profile', element: <Profile /> },
-              { path: '*', element: <NotFound /> },
             ],
           },
+          { path: '*', element: <NotFound /> },
         ],
       },
     ],

@@ -1,4 +1,6 @@
 import { Outlet, ScrollRestoration } from 'react-router'
+import { formatCurrency } from '@/lib/format'
+import { SHIPPING_FREE_THRESHOLD } from '@/lib/utils'
 import { Logo } from './Logo'
 import { Navbar } from './Navbar'
 
@@ -18,7 +20,7 @@ function Footer() {
         <div>
           <h3 className="text-sm font-semibold">Shop</h3>
           <ul className="mt-3 space-y-2 text-sm text-slate-500 dark:text-slate-400">
-            <li>Free shipping over $50</li>
+            <li>Free shipping over {formatCurrency(SHIPPING_FREE_THRESHOLD)}</li>
             <li>30-day returns</li>
             <li>Secure checkout (demo)</li>
           </ul>

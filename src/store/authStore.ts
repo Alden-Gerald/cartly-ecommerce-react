@@ -23,7 +23,12 @@ interface AuthState {
   demoOverrides: Record<string, ProfileUpdate>
   register: (input: RegisterInput) => Promise<User>
   login: (username: string, password: string) => Promise<User>
-  logout: () => void
+  /**
+   * Path the user signed out from. That page (e.g. /profile) then sends them home
+   * instead of to /login. Not persisted.
+   */
+  signedOutFrom: string | null
+  logout: (fromPath?: string) => void
   updateProfile: (update: ProfileUpdate) => void
 }
 
@@ -35,6 +40,7 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       accounts: [],
       demoOverrides: {},
+      signedOutFrom: null,
 
       async register(input) {
         const username = input.username.trim().toLowerCase()
@@ -66,7 +72,7 @@ export const useAuthStore = create<AuthState>()(
           source: 'local',
         }
         const user = toPublicUser(account)
-        set((s) => ({ accounts: [...s.accounts, account], user }))
+        set((s) => ({ accounts: [...s.accounts, account], user, signedOutFrom: null }))
         return user
       },
 
@@ -76,7 +82,7 @@ export const useAuthStore = create<AuthState>()(
         if (local) {
           if (local.password !== password) throw new Error('Incorrect password.')
           const user = toPublicUser(local)
-          set({ user })
+          set({ user, signedOutFrom: null })
           return user
         }
 
@@ -84,11 +90,11 @@ export const useAuthStore = create<AuthState>()(
           throw new Error('Account not found or password is incorrect.')
         })
         const user = { ...remote, ...get().demoOverrides[remote.username] }
-        set({ user })
+        set({ user, signedOutFrom: null })
         return user
       },
 
-      logout: () => set({ user: null }),
+      logout: (fromPath) => set({ user: null, signedOutFrom: fromPath ?? null }),
 
       updateProfile(update) {
         const current = get().user
@@ -104,6 +110,15 @@ export const useAuthStore = create<AuthState>()(
         }
       },
     }),
-    { name: 'cartly-auth' },
+    {
+      name: 'cartly-auth',
+      partialize: ({ signedOutFrom: _s, ...rest }) => rest,
+      // v1: the separate "guest" user was removed; signed-out visitors are simply `user: null`.
+      version: 1,
+      migrate: (persisted) => {
+        const state = persisted as Partial<AuthState>
+        return { ...state, user: (state.user?.source as string) === 'guest' ? null : (state.user ?? null) } as AuthState
+      },
+    },
   ),
 )

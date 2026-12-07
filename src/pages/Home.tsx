@@ -4,6 +4,8 @@ import { ProductGrid } from '@/components/product/ProductCard'
 import { buttonClass } from '@/components/ui/buttonClass'
 import { ErrorState, Skeleton } from '@/components/ui/misc'
 import { useCategories, useProducts } from '@/hooks/useProducts'
+import { formatCurrency } from '@/lib/format'
+import { SHIPPING_FREE_THRESHOLD } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
 
 const FEATURED_CATEGORIES = [
@@ -49,7 +51,7 @@ export default function Home() {
           <p className="text-sm font-semibold text-brand-100">Hi {firstName ?? 'there'} 👋</p>
           <h1 className="mt-2 text-3xl leading-tight font-extrabold sm:text-5xl">Big savings on everything you love.</h1>
           <p className="mt-4 text-brand-100 sm:text-lg">
-            Discover top brands in tech, beauty, fashion and home — with free shipping on orders over $50.
+            Discover top brands in tech, beauty, fashion and home — with free shipping on orders over {formatCurrency(SHIPPING_FREE_THRESHOLD)}.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link to="/products" className={buttonClass('secondary', 'lg', 'bg-white! text-slate-900! hover:bg-slate-100!')}>
@@ -67,7 +69,7 @@ export default function Home() {
       {/* Perks */}
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
-          { icon: Truck, title: 'Free shipping', text: 'On orders over $50' },
+          { icon: Truck, title: 'Free shipping', text: `On orders over ${formatCurrency(SHIPPING_FREE_THRESHOLD)}` },
           { icon: BadgePercent, title: 'Daily deals', text: 'Up to 20% off' },
           { icon: RotateCcw, title: 'Easy returns', text: '30-day return policy' },
           { icon: ShieldCheck, title: 'Secure checkout', text: 'Your data stays safe' },

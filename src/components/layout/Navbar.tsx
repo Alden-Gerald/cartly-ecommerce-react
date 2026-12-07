@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Heart, LogOut, Menu, Moon, Package, Search, ShoppingCart, Sun, User as UserIcon, X } from 'lucide-react'
+import { Heart, LogOut, MapPin, Menu, Moon, Package, Search, ShoppingCart, Sun, User as UserIcon, X } from 'lucide-react'
 import { Link, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router'
-import { useCart, useWishlist } from '@/hooks/useShop'
+import { useCart, useIsSignedIn, useWishlist } from '@/hooks/useShop'
+import { useSignOut } from '@/hooks/useSignOut'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
 import { useThemeStore } from '@/store/themeStore'
+import type { User } from '@/types/user'
+import { buttonClass } from '../ui/buttonClass'
 import { Avatar } from '../ui/misc'
 import { Logo } from './Logo'
 
@@ -56,13 +59,32 @@ function CountBadge({ count }: { count: number }) {
   )
 }
 
+function SignInButtons() {
+  const location = useLocation()
+  const here = location.pathname + location.search
+  return (
+    <div className="flex items-center gap-2">
+      <Link to="/login" state={{ from: here }} className={buttonClass('outline', 'sm', 'border-brand-600! text-brand-600! dark:text-brand-100!')}>
+        Sign in
+      </Link>
+      <Link to="/register" state={{ from: here }} className={buttonClass('primary', 'sm', 'hidden sm:inline-flex')}>
+        Sign up
+      </Link>
+    </div>
+  )
+}
+
 function UserMenu() {
-  const user = useAuthStore((s) => s.user)!
-  const logout = useAuthStore((s) => s.logout)
-  const navigate = useNavigate()
+  const user = useAuthStore((s) => s.user)
+  if (!user) return <SignInButtons />
+  return <AccountMenu user={user} />
+}
+
+function AccountMenu({ user }: { user: User }) {
+  const signOut = useSignOut()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
-  const fullName = `${user.firstName} ${user.lastName}`
+  const fullName = `${user.firstName} ${user.lastName}`.trim()
 
   useEffect(() => {
     if (!open) return
@@ -104,6 +126,9 @@ function UserMenu() {
             <Link role="menuitem" to="/profile" className={item}>
               <UserIcon className="size-4" /> My profile
             </Link>
+            <Link role="menuitem" to="/profile#addresses" className={item}>
+              <MapPin className="size-4" /> Addresses
+            </Link>
             <Link role="menuitem" to="/profile#orders" className={item}>
               <Package className="size-4" /> My orders
             </Link>
@@ -114,10 +139,7 @@ function UserMenu() {
               role="menuitem"
               type="button"
               className={cn(item, 'text-rose-600')}
-              onClick={() => {
-                logout()
-                navigate('/login')
-              }}
+              onClick={signOut}
             >
               <LogOut className="size-4" /> Sign out
             </button>
@@ -132,6 +154,7 @@ export function Navbar() {
   const { count } = useCart()
   const wishlist = useWishlist()
   const { theme, toggle } = useThemeStore()
+  const signedIn = useIsSignedIn()
   const [mobileOpen, setMobileOpen] = useState(false)
   const location = useLocation()
   const [lastLocationKey, setLastLocationKey] = useState(location.key)
@@ -191,7 +214,7 @@ export function Navbar() {
         <div className="border-t border-slate-200 px-4 pt-3 pb-4 md:hidden dark:border-slate-800">
           <SearchBar onDone={() => setMobileOpen(false)} />
           <nav className="mt-3 grid gap-1" aria-label="Mobile">
-            {[...links, { to: '/wishlist', label: 'Wishlist', end: false }, { to: '/profile', label: 'Profile', end: false }].map((l) => (
+            {[...links, { to: '/wishlist', label: 'Wishlist', end: false }, ...(signedIn ? [{ to: '/profile', label: 'Profile', end: false }] : [])].map((l) => (
               <Link key={l.label} to={l.to} className="rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800">
                 {l.label}
               </Link>

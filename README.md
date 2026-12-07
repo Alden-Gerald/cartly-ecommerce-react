@@ -1,19 +1,22 @@
 # Cartly — React E-commerce Storefront
 
-A modern, responsive e-commerce web app built with **React 19 + TypeScript**. Users create a profile (or sign in with a demo account), browse 190+ real products from the [DummyJSON](https://dummyjson.com/docs/products) API, filter and search the catalog, manage a cart and wishlist, and place simulated orders that show up in their order history.
+A modern, responsive e-commerce web app built with **React 19 + TypeScript**. Visitors land straight on the store and can browse 190+ real products from the [DummyJSON](https://dummyjson.com/docs/products) API, search and filter the catalog, and fill a cart and wishlist without an account. Signing in (or creating a profile) is only required at checkout, where the app also makes sure a shipping address is saved. Orders are simulated and show up in the user's order history.
 
 > **Portfolio project.** Authentication, checkout and payments are simulated on the frontend. No real orders or payments are made.
 
 ## Features
 
-- **Create profile & sign in** — form validation with Zod, protected routes, redirect back to the page you came from, one-click demo account.
+- **Guest-first shopping** — the store opens on the home page; browsing, cart and wishlist work without signing in.
+- **Sign in at checkout** — checkout, profile and orders are protected routes. Signed-out visitors are sent to sign in or create a profile and then return to checkout; their cart and wishlist move into the account. One-click demo account included.
+- **Address book** — checkout requires a saved shipping address: users without one add it right there, others pick from their saved addresses. Addresses (with a main address) can be managed from the profile.
+- **Prices in rupiah (IDR)** — DummyJSON's USD prices are converted at a fixed demo rate (Rp16,000 per USD, rounded to Rp500).
 - **Product catalog** — search, category filter, sort (price / rating / name) and pagination, all kept in the URL so results can be shared and survive a refresh.
 - **Product detail** — image gallery, discount pricing, stock status, reviews and related products.
-- **Cart** — quantity limits by stock, discount and free-shipping progress, undo on remove, “save for later”.
-- **Checkout** — validated shipping form, payment method choice (demo), order confirmation page.
+- **Cart** — quantity limits by stock, discount, free shipping from Rp750,000 with a progress bar, undo on remove, “save for later”.
+- **Checkout** — address check, payment method choice (demo), order confirmation page.
 - **Wishlist** — save products and move them to the cart.
-- **Profile** — edit profile, order history and shopping stats.
-- **Per-user data** — cart, wishlist and orders are stored per account in `localStorage`.
+- **Profile** — edit profile, address book, order history and shopping stats.
+- **Per-user data** — cart, wishlist, addresses and orders are stored per account in `localStorage`.
 - **UX details** — skeleton loaders, error states with retry, empty states, toasts, dark mode, fully responsive, keyboard and screen-reader friendly, route-level code splitting.
 
 ## Tech stack

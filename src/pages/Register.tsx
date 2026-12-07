@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { AuthLayout } from '@/components/layout/AuthLayout'
 import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
+import { mergeGuestDataInto } from '@/hooks/useShop'
 import { useAuthStore } from '@/store/authStore'
 
 const schema = z
@@ -55,6 +56,7 @@ export default function Register() {
   const onSubmit = async ({ confirmPassword: _c, terms: _t, ...values }: FormValues) => {
     try {
       const user = await registerUser(values)
+      mergeGuestDataInto(user)
       toast.success(`Profile created. Welcome to Cartly, ${user.firstName}!`)
       navigate(from, { replace: true })
     } catch (e) {
